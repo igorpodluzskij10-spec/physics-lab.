@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Physics Lab — движение тела</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#19263a;--line:#293950;--text:#e8f0fb;--muted:#9aabc1;--accent:#65d6b3;--blue:#77aaff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#1a2c43 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1180px;margin:auto;padding:32px 22px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px}.eyebrow{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}h1{font-size:clamp(28px,5vw,44px);line-height:1.08;margin:7px 0 8px;letter-spacing:-.04em}.sub{color:var(--muted);max-width:650px}.tag{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);white-space:nowrap;font-size:12px}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:18px}.panel{background:linear-gradient(160deg,#172439,var(--panel));border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 35px #0002}.panel h2{font-size:16px;margin:0 0 17px}.control{margin:0 0 19px}.labelrow{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}.labelrow label{color:#cbd8e8}.value{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:700}input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}.hint{font-size:12px;color:var(--muted);margin-top:5px}.check{display:flex;gap:10px;align-items:center;color:#cbd8e8;margin:8px 0 20px}.check input{accent-color:var(--accent);width:16px;height:16px}
+button{border:0;border-radius:11px;padding:11px 15px;font-weight:750;cursor:pointer;background:var(--accent);color:#082019}button.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}.buttons{display:flex;gap:9px;flex-wrap:wrap}
+.stage{padding:14px}.stagehead{display:flex;justify-content:space-between;align-items:center;padding:3px 5px 12px}.stagehead h2{margin:0}.status{font-size:12px;color:var(--accent)}canvas{display:block;width:100%;height:auto;aspect-ratio:1.72;background:linear-gradient(#101c2c,#0d1726);border:1px solid var(--line);border-radius:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px}.stat small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}.stat strong{font-size:19px;font-variant-numeric:tabular-nums}.bottom{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.formula{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#c6d8ee;background:#0e1929;border:1px solid var(--line);padding:10px 12px;border-radius:9px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.note{font-size:13px;color:var(--muted)}footer{color:var(--muted);font-size:12px;margin-top:22px;text-align:center}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.bottom{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div><div class="eyebrow">Interactive mechanics</div><h1>Physics Lab</h1><div class="sub">Исследуй движение тела, брошенного под углом к горизонту. Меняй параметры и наблюдай, как меняется траектория.</div></div><div class="tag">Механика · 01</div></header>
+<div class="layout">
+<aside class="panel">
+<h2>Параметры эксперимента</h2>
+<div class="control"><div class="labelrow"><label for="speed">Начальная скорость</label><span class="value" id="speedOut">25 м/с</span></div><input id="speed" type="range" min="5" max="60" value="25"><div class="hint">Скорость в момент броска</div></div>
+<div class="control"><div class="labelrow"><label for="angle">Угол броска</label><span class="value" id="angleOut">45°</span></div><input id="angle" type="range" min="5" max="85" value="45"></div>
+<div class="control"><div class="labelrow"><label for="gravity">Ускорение свободного падения</label><span class="value" id="gravityOut">9,81 м/с²</span></div><input id="gravity" type="range" min="1" max="20" step=".01" value="9.81"><div class="hint">Для Земли — около 9,81 м/с²</div></div>
+<div class="control"><div class="labelrow"><label for="mass">Масса тела</label><span class="value" id="massOut">1 кг</span></div><input id="mass" type="range" min=".2" max="5" step=".1" value="1"></div>
+<label class="check"><input id="air" type="checkbox"> Учитывать сопротивление воздуха</label>
+<div class="control" id="dragControl" hidden><div class="labelrow"><label for="drag">Коэффициент сопротивления</label><span class="value" id="dragOut">0,08</span></div><input id="drag" type="range" min=".01" max=".3" step=".01" value=".08"></div>
+<div class="buttons"><button id="run">▶ Запустить</button><button class="secondary" id="reset">Сбросить</button></div>
+</aside>
+<section class="panel stage">
+<div class="stagehead"><h2>Траектория движения</h2><span class="status" id="status">Готов к запуску</span></div>
+<canvas id="scene" width="900" height="520" aria-label="График траектории движения тела"></canvas>
+<div class="stats">
+<div class="stat"><small>Время полёта</small><strong id="flight">—</strong></div>
+<div class="stat"><small>Дальность</small><strong id="range">—</strong></div>
+<div class="stat"><small>Макс. высота</small><strong id="height">—</strong></div>
+<div class="stat"><small>Время симуляции</small><strong id="elapsed">0,00 с</strong></div>
+</div>
+</section>
+</div>
+<div class="bottom">
+<section class="panel"><h2>Уравнения модели</h2><div class="formula">x(t) = v₀ cos(α) · t</div><div class="formula">y(t) = v₀ sin(α) · t − gt² / 2</div><div class="formula">T = 2v₀ sin(α) / g</div><div class="note">Первые два уравнения и формула времени полёта точны для идеальной модели без сопротивления воздуха и при приземлении на исходную высоту.</div></section>
+<section class="panel"><h2>Что нужно заметить?</h2><p class="note">При одинаковой начальной скорости угол 45° даёт наибольшую дальность в идеальной модели. Увеличение g сокращает время полёта и дальность. Сопротивление воздуха нарушает симметрию траектории и уменьшает дальность.</p><p class="note">В режиме сопротивления используется численное моделирование с квадратичной силой сопротивления, пропорциональной квадрату скорости. Масса тела начинает влиять на результат.</p></section>
+</div>
+<footer>Physics Lab · Учебная модель. Реальные условия могут отличаться.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const controls=['speed','angle','gravity','mass','drag'];
+const fmt=(n,d=2)=>Number(n).toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+function params(){return {v:+$('speed').value,a:+$('angle').value*Math.PI/180,g:+$('gravity').value,m:+$('mass').value,k:+$('drag').value,air:$('air').checked};}
+function updateLabels(){ $('speedOut').textContent=$('speed').value+' м/с';$('angleOut').textContent=$('angle').value+'°';$('gravityOut').textContent=fmt($('gravity').value,2)+' м/с²';$('massOut').textContent=fmt($('mass').value,1)+' кг';$('dragOut').textContent=fmt($('drag').value,2);$('dragControl').hidden=!$('air').checked;}
+controls.forEach(id=>$(id).addEventListener('input',()=>{updateLabels();calculate();draw();}));
+$('air').addEventListener('change',()=>{updateLabels();calculate();draw();});
+let points=[],playing=false,start=0,last=0,elapsed=0,duration=0;
+function simulate(p){let arr=[{x:0,y:0,t:0}],x=0,y=0,vx=p.v*Math.cos(p.a),vy=p.v*Math.sin(p.a),t=0,dt=.005;
+ if(!p.air){const T=2*vy/p.g;for(t=dt;t<T+dt;t+=dt){const tt=Math.min(t,T);arr.push({x:p.v*Math.cos(p.a)*tt,y:Math.max(0,p.v*Math.sin(p.a)*tt-.5*p.g*tt*tt),t:tt});}return arr;}
+ for(let i=0;i<200000&&t<120;i++){const speed=Math.hypot(vx,vy),ax=-p.k*speed*vx/p.m,ay=-p.g-p.k*speed*vy/p.m;vx+=ax*dt;vy+=ay*dt;x+=vx*dt;y+=vy*dt;t+=dt;if(y<0)break;arr.push({x,y,t});}
+ return arr;
+}
+function calculate(){const p=params();points=simulate(p);const last=points[points.length-1],peak=Math.max(...points.map(q=>q.y));duration=last.t;$('flight').textContent=fmt(duration)+' с';$('range').textContent=fmt(last.x)+' м';$('height').textContent=fmt(peak)+' м';}
+const canvas=$('scene'),ctx=canvas.getContext('2d');
+function draw(progress=1){const w=canvas.width,h=canvas.height,pad={l:65,r:28,t:25,b:52};ctx.clearRect(0,0,w,h);const maxX=Math.max(10,...points.map(q=>q.x))*1.08,maxY=Math.max(5,...points.map(q=>q.y))*1.18;const sx=x=>pad.l+x/maxX*(w-pad.l-pad.r),sy=y=>h-pad.b-y/maxY*(h-pad.t-pad.b);
+ctx.strokeStyle='#263a52';ctx.lineWidth=1;ctx.fillStyle='#9aabc1';ctx.font='13px system-ui';ctx.textAlign='center';
+for(let i=0;i<=5;i++){let x=maxX*i/5;ctx.beginPath();ctx.moveTo(sx(x),pad.t);ctx.lineTo(sx(x),h-pad.b);ctx.stroke();ctx.fillText(fmt(x,0),sx(x),h-24);let y=maxY*i/5;ctx.beginPath();ctx.moveTo(pad.l,sy(y));ctx.lineTo(w-pad.r,sy(y));ctx.stroke();ctx.textAlign='right';ctx.fillText(fmt(y,0),pad.l-10,sy(y)+4);ctx.textAlign='center';}
+ctx.fillStyle='#9aabc1';ctx.fillText('Расстояние, м',w/2,h-5);ctx.save();ctx.translate(17,h/2);ctx.rotate(-Math.PI/2);ctx.fillText('Высота, м',0,0);ctx.restore();
+ctx.strokeStyle='#65d6b3';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();let count=Math.max(2,Math.floor((points.length-1)*progress)+1);for(let i=0;i<count;i++){const q=points[i];if(i===0)ctx.moveTo(sx(q.x),sy(q.y));else ctx.lineTo(sx(q.x),sy(q.y));}ctx.stroke();
+const q=points[Math.min(points.length-1,count-1)];ctx.fillStyle='#77aaff';ctx.beginPath();ctx.arc(sx(q.x),sy(q.y),7,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#65d6b3';ctx.beginPath();ctx.arc(sx(0),sy(0),4,0,Math.PI*2);ctx.fill();}
+function stop(){playing=false;$('status').textContent='Полёт завершён';$('run').textContent='▶ Запустить';}
+function frame(now){if(!playing)return;if(!start)start=now;const p=(now-start)/Math.max(600,duration*180);elapsed=Math.min(duration,p*duration);draw(Math.min(1,p));$('elapsed').textContent=fmt(elapsed)+' с';if(p>=1){stop();return;}requestAnimationFrame(frame);}
+$('run').addEventListener('click',()=>{if(playing){stop();return;}calculate();playing=true;start=0;$('elapsed').textContent='0,00 с';$('status').textContent='Тело в полёте';$('run').textContent='Ⅱ Пауза';requestAnimationFrame(frame);});
+$('reset').addEventListener('click',()=>{playing=false;start=0;$('run').textContent='▶ Запустить';$('status').textContent='Готов к запуску';$('elapsed').textContent='0,00 с';draw(0);});
+updateLabels();calculate();draw(0);
+</script>
+</body>
+</html>
